@@ -1,14 +1,8 @@
-"""
-Services Package Initialization
-Re-exports core services to support both import styles:
-1. Clean / Simplified Import (Recommended):
-    from app.services import EmbeddingsService
-2. Direct / Explicit Import:
-    from app.services.embeddings import EmbeddingsService
-"""
-
 from .embeddings import EmbeddingsService 
+from .vector_store import VectorStoreService
+from .chunking import ChunkingService 
+from .llm import LLMService
+from .rag import RAGService
 
-# this will allow us to do -> from app.services import * 
-__all__= ["EmbeddingsService"] 
+__all__ = ["EmbeddingsService", "VectorStoreService", "ChunkingService", "LLMService", "RAGService"] 
  

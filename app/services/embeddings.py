@@ -15,8 +15,13 @@ class EmbeddingsService:
         return vector.tolist()
 
     def get_dimension(self)->int:
-        return self.model.get_sentence_embedding_dimension() 
-           
+        return self.model.get_embedding_dimension() 
+
+    def get_max_tokens(self) -> int:
+        return self.model.max_seq_length    
+
+    def get_tokenizer(self):
+        return self.model.tokenizer       
 
     
         
