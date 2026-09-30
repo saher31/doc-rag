@@ -9,7 +9,7 @@ class Settings(BaseSettings):
 
     chunk_size: int = 200 # in the evalutation
     chunk_overlap: int = 20
-    min_score: float = 0.5
+    min_score: float = 0.80
     top_k: int = 3
     chunking_strategy: Literal["fixed", "recursive"] = "recursive" # you don't need add it to .env beacuse its a default value
 

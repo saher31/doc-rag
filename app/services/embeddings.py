@@ -21,6 +21,7 @@ class EmbeddingsService:
         return self.model.max_seq_length    
 
     def get_tokenizer(self):
+        # return the tokenizer
         return self.model.tokenizer       
 
     

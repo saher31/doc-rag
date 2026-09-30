@@ -17,7 +17,7 @@ class LLMService:
             ]
         ) 
         return "".join(block.text for block in response.content if block.type == "text")
-    
+    # from search function 
     def _format_context(self,contexts:list[dict]) -> str:
         parts=[]
         for i , c in enumerate(contexts,start=1):

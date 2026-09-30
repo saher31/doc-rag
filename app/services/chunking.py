@@ -5,7 +5,7 @@ from app.config import settings
 
 class ChunkingService:
     def __init__(self,tokenizer,max_tokens):
-        self.tokenizer = tokenizer # for encode and decode for tokens instide the chuncks text
+        self.tokenizer = tokenizer # for encode and decode for tokens inside the chunks text
         self.max_tokens = max_tokens    
         if settings.chunk_size > max_tokens - 10:
             raise ValueError(
