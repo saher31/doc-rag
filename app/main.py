@@ -9,12 +9,12 @@ from app.routes import ask_router, document_router
 @asynccontextmanager
 async def lifespan(app:FastAPI):
     embeddings = EmbeddingsService()
-    store = VectorStoreService()
+    store = VectorStoreService(embeddings)
     await store.ensure_collection(vector_size=embeddings.get_dimension())
     chunker= ChunkingService(embeddings.get_tokenizer(),embeddings.get_max_tokens())
     llm = LLMService()
     # state -> place inside FastAPI application for store data or objects during its life
-    app.state.rag =  RAGService(chunker, embeddings, store, llm) # you can reach it in the endpoint 
+    app.state.rag =  RAGService(chunker, store, llm) # you can reach it in the endpoint 
     yield
 
 app = FastAPI(title="doc-rag",version="0.1.0",lifespan=lifespan)

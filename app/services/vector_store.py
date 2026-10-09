@@ -1,10 +1,16 @@
 from qdrant_client import QdrantClient, models ,AsyncQdrantClient
 from app import settings
 from uuid import uuid4
+from langchain_core.documents import Document
+from langchain_qdrant import QdrantVectorStore
 
 class VectorStoreService:
-    def __init__(self):
-        self.client = AsyncQdrantClient(url = settings.qdrant_url)
+    def __init__(self,embeddings):
+        self.client = AsyncQdrantClient(url = settings.qdrant_url) # for create, delete
+        self.sync_client = QdrantClient(url=settings.qdrant_url)   # langchain
+        self.embeddings = embeddings
+        self.store = None # we make it after insure the collection exist
+
     
     async def  ensure_collection(self,vector_size:int):
         if not await self.client.collection_exists(settings.collection_name):
@@ -15,35 +21,24 @@ class VectorStoreService:
                     distance=models.Distance.COSINE,
                 ),
             )
-    
-    async def add_chunks(self, chunks:list[str],vectors:list[list[float]],source:str)->None:
-        points = [
-
-             models.PointStruct(
-               id = str(uuid4()), # int or str(uuid) 
-               vector=vector,
-               payload={
-                   "text": chunk,
-                   "source": source,
-               }
-            )
-
-           for chunk , vector in zip(chunks,vectors)
-        ] 
-        await self.client.upsert(collection_name=settings.collection_name, points=points)
-
-    async def search(self, query_vector: list[float], top_k: int = settings.top_k) -> list[dict]:
-        results = await self.client.query_points(
+        self.store=QdrantVectorStore(
+            client=self.sync_client,
             collection_name=settings.collection_name,
-            query=query_vector,
-            limit=top_k,
-        )  
+            embedding=self.embeddings,
+            )   
+    
+    async def add_documents(self,  docs: list[Document])->None:
+        ids = [str(uuid4()) for _ in docs]
+        await self.store.aadd_documents(docs, ids=ids)
+
+    async def search(self, query: str, top_k: int = settings.top_k) -> list[dict]:
+        results = await self.store.asimilarity_search_with_score(query=query, k=top_k) # return list[(Document,score)]
         return [{
-           "text": point.payload["text"],
-           "source": point.payload["source"],
-           "score": point.score,
+           "text": doc.page_content,
+           "source": doc.metadata["source"],
+           "score": score,
         }  
-        for point in results.points]
+            for doc, score in results]
 
         
     async def delete_source(self, source: str) -> None:
@@ -53,7 +48,7 @@ class VectorStoreService:
                 filter=models.Filter(
                     must=[
                         models.FieldCondition(
-                            key="source",
+                            key="metadata.source", # langchain store it inside payload -> metadata -> source
                             match=models.MatchValue(value=source)
                         )
                     ]

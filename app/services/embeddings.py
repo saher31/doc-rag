@@ -1,28 +1,33 @@
 from sentence_transformers import SentenceTransformer
 from app.config import settings
+from  langchain_huggingface import HuggingFaceEmbeddings
+from langchain_core.embeddings import Embeddings
 
-class EmbeddingsService:
+# we give to to QdrantVectorStore so take it must be from type embeddings
+class EmbeddingsService(Embeddings):
     def __init__(self,model_name: str= settings.embedding_model):
-        self.model=SentenceTransformer(model_name)
+        self.lc_embeddings = HuggingFaceEmbeddings(
+            model_name=model_name,
+        )
                                    # list of text  # list[ lists of vectors] 
     def embed_documents(self,texts : list[str])-> list[list[float]]:
         prefixed = [f"passage: {text}" for text in texts]
-        vectors = self.model.encode(prefixed) 
-        return vectors.tolist()
+        return self.lc_embeddings.embed_documents(prefixed)
+       
 
     def embed_query(self,text:str) -> list[float]:
-        vector = self.model.encode(f"query: {text}")
-        return vector.tolist()
+        return self.lc_embeddings.embed_query(f"query: {text}")
 
+    #  _client is the underlying SentenceTransformer (internal attribute, may change in future versions)
     def get_dimension(self)->int:
-        return self.model.get_embedding_dimension() 
+        return self.lc_embeddings._client.get_sentence_embedding_dimension() 
 
     def get_max_tokens(self) -> int:
-        return self.model.max_seq_length    
+        return self.lc_embeddings._client.max_seq_length    
 
     def get_tokenizer(self):
         # return the tokenizer
-        return self.model.tokenizer       
+        return self.lc_embeddings._client.tokenizer       
 
     
         
