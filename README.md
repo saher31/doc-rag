@@ -2,7 +2,7 @@
 
 A Retrieval-Augmented Generation (RAG) API that answers questions from your own documents. Upload a text file, ask a question, and get an answer grounded only in that file, with numbered citations back to the source passages.
 
-Built from scratch without an orchestration framework, to keep every step of the pipeline visible and controllable.
+Originally built from scratch (v0.1.0) to keep every step visible, then refactored to LangChain (v0.2.0) with the same API.
 
 ## How it works
 
@@ -153,7 +153,7 @@ Changing `CHUNK_SIZE`, `CHUNKING_STRATEGY`, or `EMBEDDING_MODEL` requires re-upl
 
 ## Roadmap
 
-- [ ] LangChain implementation of the services (same API)
+- [x] LangChain implementation of the services (same API)
 - [ ] Hybrid search (dense + BM25) and cross-encoder reranking
 - [ ] PDF and DOCX loaders
 - [ ] Multimodal support: describe images in PDFs and index the descriptions
