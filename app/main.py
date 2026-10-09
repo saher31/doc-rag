@@ -17,6 +17,6 @@ async def lifespan(app:FastAPI):
     app.state.rag =  RAGService(chunker, store, llm) # you can reach it in the endpoint 
     yield
 
-app = FastAPI(title="doc-rag",version="0.1.0",lifespan=lifespan)
+app = FastAPI(title="doc-rag", version="0.2.0", lifespan=lifespan)
 app.include_router(ask_router)
 app.include_router(document_router)
