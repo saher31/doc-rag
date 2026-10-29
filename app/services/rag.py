@@ -1,11 +1,12 @@
-from app.services import LLMService, VectorStoreService, ChunkingService
+from app.services import LLMService, VectorStoreService, ChunkingService, RerankerService
 from app.config import settings 
 from fastapi.concurrency import run_in_threadpool # blocking calls  on CPU-bound tasks) in a separate thread pool so they don't block the uvicorn event loop         
 
 class RAGService:
-    def __init__(self,chunker:ChunkingService,store:VectorStoreService,llm:LLMService):
+    def __init__(self,chunker:ChunkingService,store:VectorStoreService, reranker: RerankerService,llm:LLMService):
         self.chunker = chunker
         self.store = store
+        self.reranker = reranker
         self.llm = llm
 
     # adding and save documents
@@ -19,11 +20,12 @@ class RAGService:
     
     # for retrive information
     async def ask(self,question:str) -> dict:
-        context = await self.store.search(question, top_k=settings.top_k)
+        candidates = await self.store.search(question, top_k=settings.rerank_candidates)
+        
+        context = await run_in_threadpool(self.reranker.rerank, question, candidates, settings.top_k)
 
-        # [0] -> because it the best score
-        # if not context or context[0]["score"]<settings.min_score:
-        if not context:
+        # [0] -> because it the best score 
+        if not context or context[0]["score"]<settings.min_rerank_score:
             return {"answer": "I don't have this information", "sources": []}
         response = await self.llm.answer(question,context)
         return {

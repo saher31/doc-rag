@@ -144,17 +144,20 @@ A question outside the scope of the uploaded documents:
 | `CHUNKING_STRATEGY` | `recursive` | `recursive` or `fixed` |
 | `CHUNK_SIZE` | `200` | Max tokens per chunk |
 | `CHUNK_OVERLAP` | `20` | Overlapping tokens between fixed chunks |
-| `TOP_K` | `3` | Number of chunks retrieved per question |
-| `MIN_SCORE` | `0.80` | Minimum similarity to call the LLM |
+| `TOP_K` | `3` | Number of top reranked chunks passed to LLM |
+| `SEARCH_MODE` | `hybrid` | `dense` or `hybrid` (dense + BM25 via RRF) |
+| `RERANK_MODEL` | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | Cross-encoder model for two-stage retrieval |
+| `RERANK_CANDIDATES` | `10` | Number of candidate chunks retrieved before reranking |
+| `MIN_RERANK_SCORE` | `0.0` | Minimum cross-encoder logit score to call LLM |
 
-`CHUNK_SIZE` and `MIN_SCORE` are provisional values chosen from manual tests. With e5 models, cosine scores cluster high (unrelated text can still score around 0.7), so the threshold must be calibrated per model. Both will be tuned with a proper retrieval evaluation set.
+`CHUNK_SIZE` and `MIN_RERANK_SCORE` are provisional values chosen from manual tests. Cross-encoder scores are raw logits where values above `0.0` indicate positive relevance (sigmoid probability > 0.5).
 
-Changing `CHUNK_SIZE`, `CHUNKING_STRATEGY`, or `EMBEDDING_MODEL` requires re-uploading documents. Changing `MIN_SCORE` or `TOP_K` does not.
+Changing `CHUNK_SIZE`, `CHUNKING_STRATEGY`, or `EMBEDDING_MODEL` requires re-uploading documents. Changing `MIN_RERANK_SCORE`, `RERANK_CANDIDATES`, or `TOP_K` does not.
 
 ## Roadmap
 
 - [x] LangChain implementation of the services (same API)
-- [ ] Hybrid search (dense + BM25) and cross-encoder reranking
+- [x] Hybrid search (dense + BM25) and cross-encoder reranking
 - [ ] PDF and DOCX loaders
 - [ ] Multimodal support: describe images in PDFs and index the descriptions
 - [ ] Async Qdrant client

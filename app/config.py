@@ -9,14 +9,18 @@ class Settings(BaseSettings):
 
     chunk_size: int = 200 # in the evalutation
     chunk_overlap: int = 20
-    min_score: float = 0.80
     top_k: int = 3
     chunking_strategy: Literal["fixed", "recursive"] = "recursive" # you don't need add it to .env beacuse its a default value
     search_mode: Literal["dense", "hybrid"] = "hybrid"
  
     # anthropic model
     llm_model: str = "claude-haiku-4-5-20251001"
- 
+
+    # Reranker model
+    rerank_model: str = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+    rerank_candidates: int = 10 
+    min_rerank_score: float = 0.0
+
     model_config = SettingsConfigDict(
         env_file=".env", 
         env_file_encoding= "utf-8", 
