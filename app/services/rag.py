@@ -22,7 +22,8 @@ class RAGService:
         context = await self.store.search(question, top_k=settings.top_k)
 
         # [0] -> because it the best score
-        if not context or context[0]["score"]<settings.min_score:
+        # if not context or context[0]["score"]<settings.min_score:
+        if not context:
             return {"answer": "I don't have this information", "sources": []}
         response = await self.llm.answer(question,context)
         return {

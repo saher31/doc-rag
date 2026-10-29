@@ -2,29 +2,43 @@ from qdrant_client import QdrantClient, models ,AsyncQdrantClient
 from app import settings
 from uuid import uuid4
 from langchain_core.documents import Document
-from langchain_qdrant import QdrantVectorStore
+from langchain_qdrant import QdrantVectorStore,FastEmbedSparse,RetrievalMode
 
 class VectorStoreService:
     def __init__(self,embeddings):
         self.client = AsyncQdrantClient(url = settings.qdrant_url) # for create, delete
         self.sync_client = QdrantClient(url=settings.qdrant_url)   # langchain
         self.embeddings = embeddings
+        self.sparse_embedder = FastEmbedSparse(model_name= "Qdrant/bm25")
         self.store = None # we make it after insure the collection exist
 
-    
+
     async def  ensure_collection(self,vector_size:int):
         if not await self.client.collection_exists(settings.collection_name):
              await self.client.create_collection(
                 collection_name=settings.collection_name,
-                vectors_config=models.VectorParams(
+                vectors_config={
+                    "dense":models.VectorParams(
                     size=vector_size, # embeddings.get_dimension()
                     distance=models.Distance.COSINE,
-                ),
+                ),},
+                sparse_vectors_config={
+                    "sparse":models.SparseVectorParams(
+                        modifier=models.Modifier.IDF,
+                    )
+                }
+
             )
         self.store=QdrantVectorStore(
             client=self.sync_client,
             collection_name=settings.collection_name,
             embedding=self.embeddings,
+            # sparse vector
+            sparse_embedding=self.sparse_embedder,
+            # Hybrid search mode
+            retrieval_mode=RetrievalMode(settings.search_mode),
+            vector_name="dense",     
+            sparse_vector_name="sparse",   
             )   
     
     async def add_documents(self,  docs: list[Document])->None:
