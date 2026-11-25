@@ -11,6 +11,6 @@ wheels/
 
 # environment variables
 .env
-# test file 
-test.py
+# local experiments
+scripts/
 data/

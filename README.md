@@ -60,6 +60,8 @@ doc-rag/
 │       ├── vector_store.py  # Qdrant operations
 │       ├── llm.py           # Claude client and context formatting
 │       └── rag.py           # Orchestrates ingest and ask
+├── samples/                 # Example documents to try the API
+├── tests/
 ├── .env.example
 └── pyproject.toml
 ```
@@ -102,7 +104,7 @@ Interactive docs are available at `http://localhost:8000/docs`.
 
 ```bash
 curl -X POST http://localhost:8000/documents/ \
-  -F "file=@article.txt"
+  -F "file=@samples/article.txt"
 ```
 
 ```json
