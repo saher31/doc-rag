@@ -50,6 +50,7 @@ class VectorStoreService:
         return [{
            "text": doc.page_content,
            "source": doc.metadata["source"],
+           "page": doc.metadata.get("page"),
            "score": score,
         }  
             for doc, score in results]

@@ -1,6 +1,6 @@
 # doc-rag
 
-A Retrieval-Augmented Generation (RAG) API that answers questions from your own documents. Upload a text file, ask a question, and get an answer grounded only in that file, with numbered citations back to the source passages.
+A Retrieval-Augmented Generation (RAG) API that answers questions from your own documents. Upload a text or PDF file, ask a question, and get an answer grounded only in that file, with numbered citations back to the source passages.
 
 Originally built from scratch (v0.1.0) to keep every step visible, then refactored to LangChain (v0.2.0) with the same API.
 
@@ -9,7 +9,7 @@ Originally built from scratch (v0.1.0) to keep every step visible, then refactor
 **Ingestion** (`POST /documents`)
 
 ```
-file → read text → chunk (token-based) → embed → store in Qdrant
+file (.txt / .pdf) → load pages → chunk (token-based) → embed → store in Qdrant
 ```
 
 **Question answering** (`POST /ask`)
@@ -26,6 +26,7 @@ question → embed → vector search in Qdrant
 - **Multilingual embeddings** (`intfloat/multilingual-e5-small`) with the required `query:` / `passage:` prefixes, so Arabic and English documents both work.
 - **Grounded answers**: the system prompt restricts Claude to the retrieved context, asks it to cite sources as `[1]`, `[2]`, and to answer in the language of the question.
 - **Relevance threshold**: if the best match scores below `MIN_SCORE`, the API returns "not found" without calling the LLM, which avoids cost and hallucination on out-of-scope questions.
+- **PDF support**: PDFs are read page by page, and every chunk keeps its page number, so sources point to the exact page (e.g. `"page": 35`).
 - **Re-upload safe**: uploading a file with the same name replaces its previous chunks instead of duplicating them.
 - **Non-blocking server**: the LLM call is fully async, and CPU-bound embedding work runs in a threadpool so it does not block the event loop.
 
@@ -53,6 +54,7 @@ doc-rag/
 │   │   ├── ask.py
 │   │   └── documents.py
 │   └── services/
+│       ├── loaders.py       # Turns uploaded .txt/.pdf files into page Documents
 │       ├── embeddings.py    # Embedding model wrapper
 │       ├── chunking.py      # Token-based chunking strategies
 │       ├── vector_store.py  # Qdrant operations
@@ -107,7 +109,7 @@ curl -X POST http://localhost:8000/documents/ \
 { "source": "article.txt", "chunks": 5 }
 ```
 
-Only UTF-8 `.txt` files are accepted for now.
+Accepted files: `.txt` (UTF-8) and `.pdf`.
 
 ### Ask a question
 
@@ -121,7 +123,7 @@ curl -X POST http://localhost:8000/ask/ \
 {
   "answer": "You should use high-quality, published sources [1] ...",
   "sources": [
-    { "source": "article.txt", "score": 0.906 }
+    { "source": "article.pdf", "page": 35, "score": 0.906 }
   ]
 }
 ```
@@ -158,7 +160,8 @@ Changing `CHUNK_SIZE`, `CHUNKING_STRATEGY`, or `EMBEDDING_MODEL` requires re-upl
 
 - [x] LangChain implementation of the services (same API)
 - [x] Hybrid search (dense + BM25) and cross-encoder reranking
-- [ ] PDF and DOCX loaders
+- [x] PDF loader with page numbers
+- [ ] DOCX loader
 - [ ] Multimodal support: describe images in PDFs and index the descriptions
 - [ ] Async Qdrant client
 - [ ] Retrieval evaluation set to tune chunk size and threshold

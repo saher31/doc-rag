@@ -1,5 +1,4 @@
 
-from app.services.embeddings import EmbeddingsService 
 from app.config import settings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document
@@ -29,17 +28,23 @@ class ChunkingService:
             chunks.append(self.tokenizer.decode(chunk))
         return chunks
 
-    def split_recursive(self,text,source: str) -> list[Document]:
-        doc = Document(page_content=text,metadata={"source":source})
-        return self.recursive_text_splitter.split_documents([doc])
-         
-    def split(self,text,source:str)-> list[Document]:   
+  
+    def split(self,docs: list[Document])-> list[Document]:   
         if settings.chunking_strategy == "fixed":
-            return [
-                Document(page_content=chunk, metadata={"source": source}) 
-                for chunk in self.split_fixed_size(text)]
+            chunks = []
+            for doc in docs:
+                for piece in self.split_fixed_size(doc.page_content):
+                    chunks.append(
+                        Document(
+                            page_content=piece,
+                            metadata=dict(doc.metadata)
+                        )
+                    )
+            return chunks 
         else:
-            return self.split_recursive(text,source=source)
+            return self.recursive_text_splitter.split_documents(docs)    
+
+           
         
 
 # if __name__ == "__main__":

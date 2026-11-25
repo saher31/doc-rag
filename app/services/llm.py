@@ -26,5 +26,6 @@ class LLMService:
     def _format_context(self,contexts:list[dict]) -> str:
         parts=[]
         for i , c in enumerate(contexts,start=1):
-            parts.append(f"[{i}] (source: {c['source']})\n{c['text']}")
+            page = f", page {c['page']}" if c.get("page") else "" # txt files have no page
+            parts.append(f"[{i}] (source: {c['source']}{page})\n{c['text']}")
         return "\n\n".join(parts)  

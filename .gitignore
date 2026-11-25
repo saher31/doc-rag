@@ -13,3 +13,4 @@ wheels/
 .env
 # test file 
 test.py
+data/

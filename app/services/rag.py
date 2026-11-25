@@ -1,22 +1,26 @@
 from app.services import LLMService, VectorStoreService, ChunkingService, RerankerService
 from app.config import settings 
-from fastapi.concurrency import run_in_threadpool # blocking calls  on CPU-bound tasks) in a separate thread pool so they don't block the uvicorn event loop         
-
+from fastapi.concurrency import run_in_threadpool # blocking calls  on CPU-bound tasks) in a separate thread pool so they don't block the uvicorn event loop   
+from app.services.loaders import LoaderService
+   
 class RAGService:
-    def __init__(self,chunker:ChunkingService,store:VectorStoreService, reranker: RerankerService,llm:LLMService):
+    def __init__(self,loader:LoaderService,chunker:ChunkingService,store:VectorStoreService, reranker: RerankerService,llm:LLMService):
+        self.loader = loader
         self.chunker = chunker
         self.store = store
         self.reranker = reranker
         self.llm = llm
 
+
     # adding and save documents
-    async def ingest(self,text: str, source: str) -> int:
-        await self.store.delete_source(source=source)
-        docs = self.chunker.split(text, source=source)
-        if not docs:
+    async def ingest(self, filename: str, content: bytes) -> int:
+         pages = await run_in_threadpool(self.loader.load, filename, content)  # bytes → list[Document]
+         docs = self.chunker.split(pages) 
+         if not docs:
             return 0
-        await self.store.add_documents(docs)
-        return len(docs)
+         await self.store.delete_source(source=filename)                      # امسح النسخة القديمة
+         await self.store.add_documents(docs)
+         return len(docs)    
     
     # for retrive information
     async def ask(self,question:str) -> dict:
@@ -33,6 +37,7 @@ class RAGService:
             "sources":[
                  {
                     'source':chunk['source'],
+                    "page": chunk["page"],
                     "score": chunk["score"]
                  }
                 for chunk in context

@@ -9,6 +9,7 @@ class AskRequest(BaseModel):
 
 class Source(BaseModel):
     score: float
+    page: int | None = None 
     source: str
 
 class AskResponse(BaseModel):
