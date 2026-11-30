@@ -9,7 +9,7 @@ Originally built from scratch (v0.1.0) to keep every step visible, then refactor
 **Ingestion** (`POST /documents`)
 
 ```
-file (.txt / .pdf) → load pages → chunk (token-based) → embed → store in Qdrant
+file (.txt / .pdf) → load pages (+ describe PDF images with Claude) → chunk (token-based) → embed → store in Qdrant
 ```
 
 **Question answering** (`POST /ask`)
@@ -27,6 +27,7 @@ question → embed → vector search in Qdrant
 - **Grounded answers**: the system prompt restricts Claude to the retrieved context, asks it to cite sources as `[1]`, `[2]`, and to answer in the language of the question.
 - **Relevance threshold**: if the best match scores below `MIN_SCORE`, the API returns "not found" without calling the LLM, which avoids cost and hallucination on out-of-scope questions.
 - **PDF support**: PDFs are read page by page, and every chunk keeps its page number, so sources point to the exact page (e.g. `"page": 35`).
+- **Image understanding**: images inside PDFs (screenshots, diagrams) are described by Claude vision and indexed with the same page number as the text, so questions about content that only appears in an image can still be answered. Small images (icons, lines) are skipped, and up to 5 images are described in parallel.
 - **Re-upload safe**: uploading a file with the same name replaces its previous chunks instead of duplicating them.
 - **Non-blocking server**: the LLM call is fully async, and CPU-bound embedding work runs in a threadpool so it does not block the event loop.
 
@@ -55,6 +56,7 @@ doc-rag/
 │   │   └── documents.py
 │   └── services/
 │       ├── loaders.py       # Turns uploaded .txt/.pdf files into page Documents
+│       ├── vision.py        # Describes PDF images with Claude vision
 │       ├── embeddings.py    # Embedding model wrapper
 │       ├── chunking.py      # Token-based chunking strategies
 │       ├── vector_store.py  # Qdrant operations
@@ -153,18 +155,23 @@ A question outside the scope of the uploaded documents:
 | `RERANK_MODEL` | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | Cross-encoder model for two-stage retrieval |
 | `RERANK_CANDIDATES` | `10` | Number of candidate chunks retrieved before reranking |
 | `MIN_RERANK_SCORE` | `0.0` | Minimum cross-encoder logit score to call LLM |
+| `DESCRIBE_IMAGES` | `true` | Describe PDF images with Claude during upload |
+| `VISION_MODEL` | `claude-haiku-4-5-20251001` | Claude model used to describe images |
+| `MIN_IMAGE_BYTES` | `5000` | Images smaller than this are skipped (icons, lines) |
 
 `CHUNK_SIZE` and `MIN_RERANK_SCORE` are provisional values chosen from manual tests. Cross-encoder scores are raw logits where values above `0.0` indicate positive relevance (sigmoid probability > 0.5).
 
-Changing `CHUNK_SIZE`, `CHUNKING_STRATEGY`, or `EMBEDDING_MODEL` requires re-uploading documents. Changing `MIN_RERANK_SCORE`, `RERANK_CANDIDATES`, or `TOP_K` does not.
+Changing `CHUNK_SIZE`, `CHUNKING_STRATEGY`, `EMBEDDING_MODEL`, `DESCRIBE_IMAGES`, `VISION_MODEL`, or `MIN_IMAGE_BYTES` requires re-uploading documents. Changing `MIN_RERANK_SCORE`, `RERANK_CANDIDATES`, or `TOP_K` does not.
 
 ## Roadmap
 
 - [x] LangChain implementation of the services (same API)
 - [x] Hybrid search (dense + BM25) and cross-encoder reranking
 - [x] PDF loader with page numbers
+- [x] Multimodal support: describe images in PDFs and index the descriptions
 - [ ] DOCX loader
-- [ ] Multimodal support: describe images in PDFs and index the descriptions
+- [ ] Agentic RAG: the model decides when to search and rewrites weak queries
+- [ ] "Not found" message in the language of the question
 - [ ] Async Qdrant client
-- [ ] Retrieval evaluation set to tune chunk size and threshold
+- [ ] Retrieval evaluation set to tune chunk size and thresholds
 - [ ] Return cited passage text alongside each source

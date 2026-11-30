@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     rerank_model: str = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
     rerank_candidates: int = 10 
     min_rerank_score: float = 0.0
+    
+    #Multimodal
+    describe_images: bool = True
+    vision_model: str = "claude-haiku-4-5-20251001"
+    min_image_bytes: int = 5000
 
     model_config = SettingsConfigDict(
         env_file=".env", 

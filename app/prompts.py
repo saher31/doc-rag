@@ -12,3 +12,7 @@ USER_TAMPLETE="\n".join([
     "<question>{question}</question>"
 ])
  
+VISION_PROMPT = "\n".join([
+    "Describe this image from a document so it can be found by search.",
+    "If it shows a terminal or code, write the commands and output exactly.",
+])
