@@ -43,23 +43,25 @@ class RAGService:
         return await asyncio.gather(*(describe_one(img) for img in images))
 
     # for retrive information
-    async def ask(self,question:str) -> dict:
-        candidates = await self.store.search(question, top_k=settings.rerank_candidates)
-        
-        context = await run_in_threadpool(self.reranker.rerank, question, candidates, settings.top_k)
+    async def retrieve(self, query : str) -> list[dict]:
+        candidates = await self.store.search(query, top_k=settings.rerank_candidates)
+        context = await run_in_threadpool(self.reranker.rerank, query, candidates, settings.top_k)
 
-        # [0] -> because it the best score 
-        if not context or context[0]["score"]<settings.min_rerank_score:
+        if not context or context[0]["score"] < settings.min_rerank_score:
+            return []
+        return context    
+        
+    @staticmethod
+    def to_sources(context: list[dict]) -> list[dict]:
+        return [
+        {"source": chunk["source"], "page": chunk["page"], "score": chunk["score"]}
+        for chunk in context
+                ]
+        
+    async def ask(self, question: str) -> dict:
+        context = await self.retrieve(question)
+        if not context:
             return {"answer": "I don't have this information", "sources": []}
-        response = await self.llm.answer(question,context)
-        return {
-            "answer": response,
-            "sources":[
-                 {
-                    'source':chunk['source'],
-                    "page": chunk["page"],
-                    "score": chunk["score"]
-                 }
-                for chunk in context
-            ]
-        } 
+
+        response = await self.llm.answer(question, context)
+        return {"answer": response, "sources": self.to_sources(context)}

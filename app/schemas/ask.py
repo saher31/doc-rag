@@ -15,3 +15,6 @@ class Source(BaseModel):
 class AskResponse(BaseModel):
     answer:str
     sources:list[Source] 
+
+class AgentResponse(AskResponse):
+    queries: list[str] = []

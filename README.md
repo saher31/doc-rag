@@ -1,6 +1,6 @@
 # doc-rag
 
-A Retrieval-Augmented Generation (RAG) API that answers questions from your own documents. Upload a text or PDF file, ask a question, and get an answer grounded only in that file, with numbered citations back to the source passages.
+A Retrieval-Augmented Generation (RAG) API that answers questions from your own documents. Upload a text or PDF file, ask a question, and get an answer grounded only in that file, with citations back to the source pages. Questions can go through a fixed RAG pipeline (`/ask`) or through an agent that decides how to search (`/agent`).
 
 Originally built from scratch (v0.1.0) to keep every step visible, then refactored to LangChain (v0.2.0) with the same API.
 
@@ -15,28 +15,41 @@ file (.txt / .pdf) → load pages (+ describe PDF images with Claude) → chunk 
 **Question answering** (`POST /ask`)
 
 ```
-question → embed → vector search in Qdrant
+question → hybrid search in Qdrant (dense + BM25) → rerank with a cross-encoder
          → if best score < threshold: return "not found" (no LLM call)
          → else: numbered context + question → Claude → answer with citations
+```
+
+**Agent** (`POST /agent`)
+
+```
+question → Claude decides what to search → search tool (same retrieval as /ask, in the question's language and in English)
+         → Claude reads the results, searches again with different words if needed
+         → answer from the results only, or "not found"
 ```
 
 ## Features
 
 - **Token-based chunking** with two strategies: `recursive` (splits on paragraphs, then sentences, then falls back to fixed windows) and `fixed` (sliding window with overlap). Chunk size is validated against the embedding model's maximum sequence length at startup.
 - **Multilingual embeddings** (`intfloat/multilingual-e5-small`) with the required `query:` / `passage:` prefixes, so Arabic and English documents both work.
+- **Hybrid search and reranking**: dense vectors and BM25 are fused with RRF, then a multilingual cross-encoder reranks the candidates and keeps the best `TOP_K`.
+- **Relevance threshold**: if the best reranked chunk scores below `MIN_RERANK_SCORE`, the API returns "not found" without calling the LLM, which avoids cost and hallucination on out-of-scope questions.
 - **Grounded answers**: the system prompt restricts Claude to the retrieved context, asks it to cite sources as `[1]`, `[2]`, and to answer in the language of the question.
-- **Relevance threshold**: if the best match scores below `MIN_SCORE`, the API returns "not found" without calling the LLM, which avoids cost and hallucination on out-of-scope questions.
 - **PDF support**: PDFs are read page by page, and every chunk keeps its page number, so sources point to the exact page (e.g. `"page": 35`).
 - **Image understanding**: images inside PDFs (screenshots, diagrams) are described by Claude vision and indexed with the same page number as the text, so questions about content that only appears in an image can still be answered. Small images (icons, lines) are skipped, and up to 5 images are described in parallel.
+- **Agentic RAG**: on `/agent`, Claude uses retrieval as a tool. It always searches before answering, can search again with different words, and stops after `AGENT_MAX_STEPS`. The response lists every query it searched with.
+- **Cross-language search**: the agent's search tool takes the query in the question's language and in English, runs both, and keeps the best results, so an Arabic question can find an answer in an English document and the other way around.
 - **Re-upload safe**: uploading a file with the same name replaces its previous chunks instead of duplicating them.
-- **Non-blocking server**: the LLM call is fully async, and CPU-bound embedding work runs in a threadpool so it does not block the event loop.
+- **Non-blocking server**: LLM calls are fully async, and CPU-bound work (PDF parsing, embedding, reranking) runs in a threadpool so it does not block the event loop.
 
 ## Tech stack
 
 - FastAPI, Pydantic, pydantic-settings
-- Qdrant (vector database)
-- sentence-transformers (embeddings)
-- Anthropic SDK (Claude)
+- LangChain (chat models, text splitters, vector store, tools)
+- Qdrant (vector database) with FastEmbed BM25 for sparse vectors
+- sentence-transformers (embeddings and cross-encoder reranker)
+- Anthropic Claude (answers, agent, and image descriptions)
+- pypdf (PDF text and images)
 - uv (package management)
 
 ## Project structure
@@ -46,11 +59,12 @@ doc-rag/
 ├── app/
 │   ├── main.py              # FastAPI app and lifespan (loads models once)
 │   ├── config.py            # Settings loaded from .env
-│   ├── prompts.py           # System prompt and user template
+│   ├── prompts.py           # System, agent, and vision prompts
 │   ├── dependencies.py      # FastAPI dependencies
 │   ├── routes/
 │   │   ├── documents.py     # POST /documents
-│   │   └── ask.py           # POST /ask
+│   │   ├── ask.py           # POST /ask
+│   │   └── agent.py         # POST /agent
 │   ├── schemas/
 │   │   ├── ask.py
 │   │   └── documents.py
@@ -59,16 +73,18 @@ doc-rag/
 │       ├── vision.py        # Describes PDF images with Claude vision
 │       ├── embeddings.py    # Embedding model wrapper
 │       ├── chunking.py      # Token-based chunking strategies
-│       ├── vector_store.py  # Qdrant operations
+│       ├── vector_store.py  # Qdrant operations and hybrid search
+│       ├── reranker.py      # Cross-encoder reranking
 │       ├── llm.py           # Claude client and context formatting
-│       └── rag.py           # Orchestrates ingest and ask
+│       ├── rag.py           # Orchestrates ingest, retrieve, and ask
+│       └── agent.py         # Agent loop with the search tool
 ├── samples/                 # Example documents to try the API
 ├── tests/
 ├── .env.example
 └── pyproject.toml
 ```
 
-Services contain the logic and know nothing about HTTP. Routes only validate input, call services, and shape output. This separation means the internals (for example, swapping to LangChain) can change without touching the API layer.
+Services contain the logic and know nothing about HTTP. Routes only validate input, call services, and shape output. This separation means the internals (for example, swapping to LangChain, or adding the agent on top of the same retrieval) can change without touching the API layer.
 
 ## Getting started
 
@@ -120,14 +136,28 @@ Accepted files: `.txt` (UTF-8) and `.pdf`.
 ```bash
 curl -X POST http://localhost:8000/ask/ \
   -H "Content-Type: application/json" \
-  -d '{"question": "What sources should I use for a Wikipedia article?"}'
+  -d '{"question": "What does the tail command do?"}'
 ```
 
 ```json
 {
-  "answer": "You should use high-quality, published sources [1] ...",
+  "answer": "The `tail` command is used to display the last ten lines of a file [1].\n\nThe basic syntax is:\n```\ntail <file name>\n```\n\nYou can also use the `-n` option to display a specified number of lines:\n```\ntail –n <file name>\n```",
   "sources": [
-    { "source": "article.pdf", "page": 35, "score": 0.906 }
+    {
+      "source": "OS Lab2.pdf",
+      "page": 35,
+      "score": 0.96
+    },
+    {
+      "source": "OS Lab2.pdf",
+      "page": 34,
+      "score": -2.48
+    },
+    {
+      "source": "OS Lab2.pdf",
+      "page": 3,
+      "score": -3.95
+    }
   ]
 }
 ```
@@ -138,6 +168,43 @@ A question outside the scope of the uploaded documents:
 { "answer": "I don't have this information", "sources": [] }
 ```
 
+### Ask the agent
+
+```bash
+curl -X POST http://localhost:8000/agent/ \
+  -H "Content-Type: application/json" \
+  -d '{"question": "إزاي أشوف آخر سطور في ملف؟"}'
+```
+
+```json
+{
+  "answer": "لعرض آخر سطور في ملف، تستخدم أمر **tail** في Linux:\n\n**الاستخدام الأساسي:**\n```bash\ntail <file name>\n```\n\nهذا الأمر يعرض آخر 10 سطور من الملف بشكل افتراضي.\n\n**لتحديد عدد السطور:**\n```bash\ntail -n <number> <file name>\n```\n\nعلى سبيل المثال، لعرض آخر 3 سطور فقط:\n```bash\ntail -n 3 newcreate.txt\n```",
+  "sources": [
+    {
+      "source": "OS Lab2.pdf",
+      "page": 35,
+      "score": 3.0
+    },
+    {
+      "source": "OS Lab2.pdf",
+      "page": 35,
+      "score": 1.34
+    },
+    {
+      "source": "OS Lab2.pdf",
+      "page": 35,
+      "score": 0.88
+    }
+  ],
+  "queries": [
+    "last lines in file",
+    "آخر سطور في الملف"
+  ]
+}
+```
+
+`queries` shows every search the agent ran, which makes it easy to see how it rewrote the question.
+
 ## Configuration
 
 | Variable | Default | Description |
@@ -146,7 +213,7 @@ A question outside the scope of the uploaded documents:
 | `QDRANT_URL` | required | Qdrant server URL |
 | `COLLECTION_NAME` | required | Qdrant collection name |
 | `EMBEDDING_MODEL` | required | sentence-transformers model name |
-| `LLM_MODEL` | `claude-haiku-4-5-20251001` | Claude model used for answers |
+| `LLM_MODEL` | `claude-haiku-4-5-20251001` | Claude model used for answers and the agent |
 | `CHUNKING_STRATEGY` | `recursive` | `recursive` or `fixed` |
 | `CHUNK_SIZE` | `200` | Max tokens per chunk |
 | `CHUNK_OVERLAP` | `20` | Overlapping tokens between fixed chunks |
@@ -158,20 +225,20 @@ A question outside the scope of the uploaded documents:
 | `DESCRIBE_IMAGES` | `true` | Describe PDF images with Claude during upload |
 | `VISION_MODEL` | `claude-haiku-4-5-20251001` | Claude model used to describe images |
 | `MIN_IMAGE_BYTES` | `5000` | Images smaller than this are skipped (icons, lines) |
+| `AGENT_MAX_STEPS` | `5` | Maximum search rounds the agent can run before it must answer |
 
 `CHUNK_SIZE` and `MIN_RERANK_SCORE` are provisional values chosen from manual tests. Cross-encoder scores are raw logits where values above `0.0` indicate positive relevance (sigmoid probability > 0.5).
 
-Changing `CHUNK_SIZE`, `CHUNKING_STRATEGY`, `EMBEDDING_MODEL`, `DESCRIBE_IMAGES`, `VISION_MODEL`, or `MIN_IMAGE_BYTES` requires re-uploading documents. Changing `MIN_RERANK_SCORE`, `RERANK_CANDIDATES`, or `TOP_K` does not.
+Changing `CHUNK_SIZE`, `CHUNKING_STRATEGY`, `EMBEDDING_MODEL`, `DESCRIBE_IMAGES`, `VISION_MODEL`, or `MIN_IMAGE_BYTES` requires re-uploading documents. Changing `MIN_RERANK_SCORE`, `RERANK_CANDIDATES`, `TOP_K`, or `AGENT_MAX_STEPS` does not.
 
-## Roadmap
+## Versions
 
-- [x] LangChain implementation of the services (same API)
-- [x] Hybrid search (dense + BM25) and cross-encoder reranking
-- [x] PDF loader with page numbers
-- [x] Multimodal support: describe images in PDFs and index the descriptions
-- [ ] DOCX loader
-- [ ] Agentic RAG: the model decides when to search and rewrites weak queries
-- [ ] "Not found" message in the language of the question
-- [ ] Async Qdrant client
-- [ ] Retrieval evaluation set to tune chunk size and thresholds
-- [ ] Return cited passage text alongside each source
+| Version | What it added |
+|---|---|
+| v0.1.0 | RAG pipeline built from scratch: chunking, embeddings, Qdrant, Claude |
+| v0.2.0 | Services refactored to LangChain with the same API |
+| v0.3.0 | Hybrid search (dense + BM25 with RRF) |
+| v0.4.0 | Cross-encoder reranking, relevance threshold on the reranker score |
+| v0.5.0 | PDF loader with page numbers in sources |
+| v0.6.0 | Image descriptions with Claude vision |
+| v0.7.0 | Agentic RAG with cross-language search |

@@ -14,3 +14,6 @@ wheels/
 # local experiments
 scripts/
 data/
+
+# personal notes
+TODO.md

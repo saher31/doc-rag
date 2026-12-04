@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     vision_model: str = "claude-haiku-4-5-20251001"
     min_image_bytes: int = 5000
 
+    # agentic 
+    agent_max_steps: int = 5
+
     model_config = SettingsConfigDict(
         env_file=".env", 
         env_file_encoding= "utf-8", 
