@@ -24,7 +24,7 @@ async def lifespan(app:FastAPI):
     app.state.agent = AgentService(app.state.rag)
     yield
 
-app = FastAPI(title="doc-rag", version="0.7.0", lifespan=lifespan)
+app = FastAPI(title="doc-rag", version="0.8.0", lifespan=lifespan)
 app.include_router(ask_router)
 app.include_router(document_router)
 app.include_router(agent_router)

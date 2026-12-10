@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     # Reranker model
     rerank_model: str = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
     rerank_candidates: int = 10 
-    min_rerank_score: float = 0.0
+    min_rerank_score: float = -3.5  # chosen with evals/retrieval_eval.py
     
     #Multimodal
     describe_images: bool = True

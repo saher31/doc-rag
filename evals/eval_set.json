@@ -1,0 +1,147 @@
+[
+  {
+    "question": "What command would you use to create multiple nested directories in a single operation?",
+    "chunk_id": "53082a87-5d16-4223-adfc-3620452157fe",
+    "source": "OS Lab2.pdf",
+    "page": 23,
+    "text": "# Terminal Command Output\n\nThis image shows a Linux/Unix terminal with the following commands and output:\n\n```\nalshaymaabdelhady@alshaymaabdelhady-VirtualBox: $ mkdir new\nalshaymaabdelhady@alshaymaabdelhady-VirtualBox: $ ls\nDesktop  Documents  Downloads  file1  Music  new  Pictures  Public  snap  Templates  Videos\nalshaymaabdelhady@alshaymaabdelhady-VirtualBox: $ mkdir -p dir1/dir2/new\n```"
+  },
+  {
+    "question": "What is the difference between using the `>` operator and the `>>` operator when writing text to a file in Linux?",
+    "chunk_id": "116bf7cd-df6b-4eb4-ba61-dec917c0af6d",
+    "source": "OS Lab2.pdf",
+    "page": 31,
+    "text": "This image shows a Linux/Unix terminal with the following commands and outputs:\n\n```\nalshaymaabdelhady@alshaymaabdelhady-VirtualBox:$ echo welcome to OS\nwelcome to OS\nalshaymaabdelhady@alshaymaabdelhady-VirtualBox:$ echo welcome to OS >> file1.txt\nalshaymaabdelhady@alshaymaabdelhady-VirtualBox:$ cat file1.txt\nwelcome to OS\nalshaymaabdelhady@alshaymaabdelhady-VirtualBox:$ cat -n file1.txt\n     1  welcome to OS\nalshaymaabdelhady@alshaymaabdelhady-VirtualBox:$ touch newfile\nalshaymaabdelhady@alshaymaabdelhady-VirtualBox:$ echo welcome alshayma >> newfile\n```"
+  },
+  {
+    "question": "What commands should I use to organize my project files into separate folders for documentation, source code, and backups?",
+    "chunk_id": "8224ad68-77a7-4f08-9303-46aa5fbd06bd",
+    "source": "OS Lab2.pdf",
+    "page": 38,
+    "text": "Assignment (1)\n• Open a terminal and navigate to your home directory.\n• Create the project directory\n• Inside the Project directory, create the subdirectories Docs, Source, and Backup\n• Create readme.txt and notes.txt inside the Docs directory.\n• Create main.c, util.c, and config.h inside the Source directory.\n• Append the text \"Project Documentation\" to the readme.txt file \n• Move the config.h file from Source to Backup \n• Copy the config.h file back from Backup to Source \n• Delete the original config.h file in the Backup directory \n• List the contents of the Project directory and its subdirectories \n• Change to the Source/ directory \n• Print the absolute path of your current working directory\nDeliverables:\n1. A screenshot of your terminal showing the creation of the directory structure."
+  },
+  {
+    "question": "Which utility would you use to remove a directory from the command line?",
+    "chunk_id": "7beb8eac-5d9c-4df9-af3f-cafd89f6e708",
+    "source": "OS Lab2.pdf",
+    "page": 13,
+    "text": "**Right Column (q, r prefixed utilities):**\n- qmi-firmware-update, qmi-network, qpdldecode\n- quirks-handler, rbash, rctest, rdma\n- readlink, realpath, red\n- rename.ul, rendercheck, renice, reset\n- resizecons, resizepart, resolvectl\n- rev, rfcomm, rgrep, rm, rmdir, rnano\n- routel, rpcgen, rrsync, r"
+  },
+  {
+    "question": "How do I navigate through the documentation system when looking up information about a command, and what are the differences between the two available help methods?",
+    "chunk_id": "76246a1a-739c-427a-97a5-6f361779e81f",
+    "source": "OS Lab2.pdf",
+    "page": 9,
+    "text": "Based on the previos\nMan Command Help Option\n1. Search for all commands.\n2. quit back to the command \nprompt with “q\".\n3. Output is a divided page \nexplaining the command\n1. Build in option with some \ncommands.\n2. exit back to the command \nprompt by its self\n3. Output is a paragraph \nexplaining the command with \nits options"
+  },
+  {
+    "question": "What command would I use to create multiple levels of folders at once, where some of the parent folders don't exist yet?",
+    "chunk_id": "5b715f19-22cf-4947-9267-c27552dfdb0b",
+    "source": "OS Lab2.pdf",
+    "page": 23,
+    "text": "**Description:**\n1. `mkdir new` - Creates a new directory called \"new\"\n2. `ls` - Lists all files and directories in the current location, showing: Desktop, Documents, Downloads, file1, Music, new, Pictures, Public, snap, Templates, Videos\n3. `mkdir -p dir1/dir2/new` - Creates nested directories (dir1 containing dir2 containing new) with the `-p` flag to create parent directories as needed"
+  },
+  {
+    "question": "What subdirectories and files are located in the top-level directory of a Linux system?",
+    "chunk_id": "4f7016dc-c143-4f15-848e-a03aa410f11b",
+    "source": "OS Lab2.pdf",
+    "page": 11,
+    "text": "# Terminal Output - Linux File System Listing\n\nThis image shows a Linux terminal with three `ls` commands and their outputs:\n\n## Command 1: `ls`\nLists files in the home directory:\n```\nDesktop  Documents  Downloads  Music  Pictures  Public  snap  Templates  Videos\n```\n\n## Command 2: `ls /`\nLists the root directory contents:\n```\nbin  cron  home  lib.usr-is-merged  mnt  root  sbin.usr-is-merged  swap.ing  usr\nbin.usr-is-merged  dev  lib  lost+found  opt  run  snap  sys  var\nboot  etc  lib64  media  proc  sbin  srv  tmp\n```\n\n## Command 3: `ls /home`\nLists contents of the /home directory:\n```\nalshaymaabdelhady\n```"
+  },
+  {
+    "question": "Why did the attempt to remove a subdirectory fail, and what command successfully removed it instead?",
+    "chunk_id": "e4b43002-0f8b-4533-981f-068a7ba8927c",
+    "source": "OS Lab2.pdf",
+    "page": 29,
+    "text": "# Terminal Command Sequence\n\nThis image shows a Linux/Unix terminal session demonstrating file and directory operations:\n\n```\n$ rm file1\n$ ls\nDesktop  dir1  Documents  Downloads  Music  new  Pictures  Public  snap  Templates  Videos\n\n$ rmdir new\n$ ls\nDesktop  dir1  Documents  Downloads  Music  Pictures  Public  snap  Templates  Videos\n\n$ mkdir -p Desktop/dir2/file\n$ ls Desktop\ndir2  file2\n\n$ rmdir Desktop/dir2\nrmdir: failed to remove 'Desktop/dir2': Directory not empty\n\n$ rm -r Desktop/dir2\n$ ls Desktop\nfile2\n```"
+  },
+  {
+    "question": "How would I view the final two entries in a file called summary.txt?",
+    "chunk_id": "3184b1c4-2710-403c-97a6-c8a8a8d2d273",
+    "source": "OS Lab2.pdf",
+    "page": 39,
+    "text": "• Display the first 3 lines of summary.txt \n• Display the last 2 lines of summary.txt \n• Search for the word \"Linux\" in notes.txt \n• Copy notes.txt from Docs to Scripts\n• Move script.sh from Scripts to Docs"
+  },
+  {
+    "question": "What text editor is being used to open the file, and what is the name of the file being created?",
+    "chunk_id": "b1c3196f-3e5d-464d-a270-99c2abc3fa5c",
+    "source": "OS Lab2.pdf",
+    "page": 33,
+    "text": "# Terminal Command Screenshot\n\nThis image shows a Linux/Unix terminal prompt with the following command:\n\n```\nalshaymaabdelhady@alshaymaabdelhady-VirtualBox:~$ nano createnew.txt\n```\n\n**Command breakdown:**\n- **User@Host:** `alshaymaabdelhady@alshaymaabdelhady-VirtualBox`\n- **Current directory:** `~` (home directory)\n- **Command:** `nano createnew.txt` - Opens the nano text editor to create or edit a file named \"createnew.txt\"\n\nThe terminal is running on a VirtualBox virtual machine, and the user is about to open/create a text file using the nano editor."
+  },
+  {
+    "question": "What output would be displayed if you used the concatenation tool to combine the contents of file1.txt and newfile?",
+    "chunk_id": "122869b3-0801-4c2b-81fe-929dcbb59c19",
+    "source": "OS Lab2.pdf",
+    "page": 31,
+    "text": "# Terminal Command Output\n\n**Command:**\n```\ncat file1.txt newfile\n```\n\n**Output:**\n```\nwelcome to OS\nwelcome alshaymaa\n```\n\nThis shows a Linux/Unix terminal session where the `cat` command is used to display the contents of two files (`file1.txt` and `newfile`). The user is logged in as \"alshaymaaabdelhady\" on a VirtualBox machine, and the output shows two lines of text from the concatenated files."
+  },
+  {
+    "question": "How do you structure a command line instruction with its modifiers and inputs?",
+    "chunk_id": "fdc19324-ca3e-4518-9845-59ba0ba954a0",
+    "source": "OS Lab2.pdf",
+    "page": 3,
+    "text": "Running Commands\nCommands have the following syntax:\n• command space options space arguments\n• Each item is separated by a space.\n• Options modify the command's behavior.\n• Arguments are files name or other information needed by the \ncommand.\n• Separate commands with semicolon (;)."
+  },
+  {
+    "question": "Why did the attempt to delete the Desktop/dir2 folder fail before using a different command?",
+    "chunk_id": "f02e5c62-3939-4e62-a2dd-fd99ad0a99d9",
+    "source": "OS Lab2.pdf",
+    "page": 29,
+    "text": "$ rm -r Desktop/dir2\n$ ls Desktop\nfile2\n```\n\n**Commands executed:**\n1. `rm file1` - Remove file1\n2. `ls` - List directory contents\n3. `rmdir new` - Remove empty directory \"new\"\n4. `mkdir -p Desktop/dir2/file` - Create nested directories\n5. `ls Desktop` - List Desktop contents\n6. `rmdir Desktop/dir2` - Attempt to remove non-empty directory (fails)\n7. `rm -r Desktop/dir2` - Recursively remove directory and contents\n8. `ls Desktop` - Final directory listing\n\nThe session demonstrates the difference between `rmdir` (for empty directories) and `rm -r` (for recursive deletion)."
+  },
+  {
+    "question": "What system call can I use to inform the kernel about how I plan to access a file in order to optimize performance?",
+    "chunk_id": "72b24530-9a40-489e-9581-7e37b57558a0",
+    "source": "OS Lab2.pdf",
+    "page": 7,
+    "text": "- `access (2)` - check user's permissions for a file\n- `accessdb (8)` - dumps the content of a man-db database in a human readable format\n- `adjtime_config (5)` - information about hardware clock setting and drift factor\n- `alarm (2)` - set an alarm clock for delivery of a signal\n- `alsa-info (8)` - command-line utility to gather information about the ALSA subsystem\n- `apparmor.d (5)` - syntax of security profiles for AppArmor\n- `arc4random_uniform (3)` - cryptographically-secure pseudorandom number generator\n- `arm2hpdl (1)` - Add HP download header/trailer to an ARM ELF binary\n- `arm_fadvise (2)` - predeclare an access pattern for file data"
+  },
+  {
+    "question": "What materials do I need to submit for this assignment?",
+    "chunk_id": "76f2b441-4456-4b73-9c43-8bbb370b1ddd",
+    "source": "OS Lab2.pdf",
+    "page": 38,
+    "text": "Deliverables:\n1. A screenshot of your terminal showing the creation of the directory structure.\n2. The output of the ls and pwd commands.\n3. A brief explanation (in a text file) describing the steps you followed and the Linux \ncommands used."
+  },
+  {
+    "question": "What are the differences between using the `-k` flag versus the `-f` flag when searching the manual pages?",
+    "chunk_id": "7e3d2568-c7a3-40f9-a529-d69e4b9411d7",
+    "source": "OS Lab2.pdf",
+    "page": 7,
+    "text": "# Terminal Output - Man Page Search Results\n\nThis image shows a Linux terminal displaying man page search results. The user executed three commands:\n\n```bash\nman -k my\nman -f rm\nman -k rm\n```\n\nThe output displays various man page entries with their section numbers and descriptions:"
+  },
+  {
+    "question": "How can I view details about a specific folder while making the file sizes easier to understand?",
+    "chunk_id": "8cc865ee-b833-4c6d-9840-c0a3123d3547",
+    "source": "OS Lab2.pdf",
+    "page": 15,
+    "text": "• -d : displays information about the selected directory or file. (dot is abbreviation for the \nname of your home directory)\n• -Ih : To display information of that directory and make its size more readable to user.\n• -Id : To display information of that directory without contents.\n• -F : shows the content of the current working directory but appends an additional \ncharacter to special files (like dot before hidden items)"
+  },
+  {
+    "question": "What does each character in the first position of the permission string indicate about a file when using the long listing format?",
+    "chunk_id": "091b98ef-2f7d-4983-84a5-8fd939582b71",
+    "source": "OS Lab2.pdf",
+    "page": 14,
+    "text": "• -l Option : To show the long description of file or directory such as size, modified date and \ntime, file or folder name and owner of file and its permission.\n The first 10 bits refers to permissions of open/delete/update\n The first bit refers to file type according to the character\ncharacter File type\nnothing Regular file\n/ directory\n* executable file\n@ link\n= socket\n\\ Named pipe"
+  },
+  {
+    "question": "What information does the asterisk next to the filename indicate in the nano text editor?",
+    "chunk_id": "f906de01-e3be-4323-b578-ad32cb93e616",
+    "source": "OS Lab2.pdf",
+    "page": 33,
+    "text": "# GNU nano Text Editor Screenshot\n\nThis image shows a GNU nano 7.2 text editor window with:\n\n**File:** `createnew.txt *` (asterisk indicates unsaved changes)\n\n**Content:**\n```\nmy name is alshaymaa abdelhady\n```\n\nThe text cursor is positioned at the end of the line. The interface shows the typical nano editor layout with the filename in the top-right corner and the file content in the main editing area."
+  },
+  {
+    "question": "How can I find information about the available options and usage for a specific command?",
+    "chunk_id": "4cb5ea81-8f18-460b-9a04-c2aedd8b0465",
+    "source": "OS Lab2.pdf",
+    "page": 8,
+    "text": "Help Option\n• Another way to get help about a command. help is built in the command itself (if \nsupported).\ncommand _name --help\n• the --help option which will produce a short usage description of the command and its \noptions, then exit back to the command prompt."
+  }  ,
+  {"question": "How do I install a package using apt?", "source": null, "page": null},
+  {"question": "What is a zombie process?", "source": null, "page": null},
+  {"question": "How do I schedule a task to run every day with cron?", "source": null, "page": null},
+  {"question": "How can I check free disk space?", "source": null, "page": null},
+  {"question": "How do I see which processes use the most CPU?", "source": null, "page": null}
+]

@@ -44,7 +44,12 @@ class AgentService:
                 if key not in seen:
                     seen.add(key)
                     found.append(chunk)
-            return self._format(context)
+            # the rule comes right after the results, where Claude reads it before answering
+            return (
+                self._format(context)
+                + "\n\nAnswer only from these results. "
+                "Do not add commands or facts that are not written here, even if you know them."
+            )
 
         llm_with_tools = self.llm.bind_tools([search_documents])
         # first step: "any" forces a search, so Claude can never answer without searching

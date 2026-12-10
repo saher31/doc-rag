@@ -1,6 +1,6 @@
 [project]
 name = "doc-rag"
-version = "0.7.0"
+version = "0.8.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -19,4 +19,9 @@ dependencies = [
     "qdrant-client>=1.19.1",            # client for the Qdrant vector DB (create/delete collections and points)
     "sentence-transformers>=6.1.0",     # runs the embedding model and the CrossEncoder reranker (reranker.py)
     "uvicorn>=0.54.0",                  # ASGI server that runs the FastAPI app
+]
+
+[dependency-groups]
+dev = [
+    "ragas>=0.4.4",
 ]

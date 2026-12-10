@@ -78,6 +78,7 @@ doc-rag/
 │       ├── llm.py           # Claude client and context formatting
 │       ├── rag.py           # Orchestrates ingest, retrieve, and ask
 │       └── agent.py         # Agent loop with the search tool
+├── evals/                   # Retrieval and answer evaluation scripts and the eval set
 ├── samples/                 # Example documents to try the API
 ├── tests/
 ├── .env.example
@@ -205,6 +206,45 @@ curl -X POST http://localhost:8000/agent/ \
 
 `queries` shows every search the agent ran, which makes it easy to see how it rewrote the question.
 
+## Evaluation
+
+The eval set has 25 English questions on `OS Lab2.pdf` (an operating systems lab): 20 with an answer in the document, each labeled with its page, and 5 with no answer in the document. Run from the project folder:
+
+```bash
+uv run python -m evals.retrieval_eval   # local models only, no API cost
+uv run python -m evals.answer_eval      # calls Claude, costs a few cents
+```
+
+### Retrieval (page-level, no LLM)
+
+| Metric | Value |
+|---|---|
+| Hit@3 | 0.95 |
+| MRR@3 | 0.84 |
+
+Threshold sweep on the best reranker score:
+
+| `MIN_RERANK_SCORE` | Answered (20 with an answer) | Refused (5 with no answer) |
+|---|---|---|
+| 0.0 (old) | 11/20 | 5/5 |
+| -3.0 | 15/20 | 5/5 |
+| **-3.5** | **18/20** | **5/5** |
+| -4.0 | 19/20 | 2/5 |
+
+`-3.5` answers the most questions while still refusing every question with no answer, so it is the default.
+
+### Answers (Faithfulness by Ragas, judge: Claude Haiku 5.5)
+
+| Endpoint | Before | After | Refused correctly (5) |
+|----------|--------|-------|-----------------------|
+| /ask     | 0.76   | 0.92  | 5/5                   |
+| /agent   | 0.73   | 0.97  | 5/5                   |
+
+/ask fix: stricter system prompt.
+/agent fix: the same rule placed inside every search result, where Claude reads it while answering.
+
+The answer eval uses 15 of the 25 questions (10 with an answer and the 5 with none) to keep runs cheap. These numbers come from one small, single-document, English-only set, so they show the direction of each change rather than general accuracy.
+
 ## Configuration
 
 | Variable | Default | Description |
@@ -221,13 +261,13 @@ curl -X POST http://localhost:8000/agent/ \
 | `SEARCH_MODE` | `hybrid` | `dense` or `hybrid` (dense + BM25 via RRF) |
 | `RERANK_MODEL` | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | Cross-encoder model for two-stage retrieval |
 | `RERANK_CANDIDATES` | `10` | Number of candidate chunks retrieved before reranking |
-| `MIN_RERANK_SCORE` | `0.0` | Minimum cross-encoder logit score to call LLM |
+| `MIN_RERANK_SCORE` | `-3.5` | Minimum cross-encoder logit score to call LLM (chosen with the retrieval eval) |
 | `DESCRIBE_IMAGES` | `true` | Describe PDF images with Claude during upload |
 | `VISION_MODEL` | `claude-haiku-4-5-20251001` | Claude model used to describe images |
 | `MIN_IMAGE_BYTES` | `5000` | Images smaller than this are skipped (icons, lines) |
 | `AGENT_MAX_STEPS` | `5` | Maximum search rounds the agent can run before it must answer |
 
-`CHUNK_SIZE` and `MIN_RERANK_SCORE` are provisional values chosen from manual tests. Cross-encoder scores are raw logits where values above `0.0` indicate positive relevance (sigmoid probability > 0.5).
+`MIN_RERANK_SCORE` was chosen with the retrieval eval (see [Evaluation](#evaluation)). `CHUNK_SIZE` is still a provisional value from manual tests. Cross-encoder scores are raw logits, so the threshold can be negative.
 
 Changing `CHUNK_SIZE`, `CHUNKING_STRATEGY`, `EMBEDDING_MODEL`, `DESCRIBE_IMAGES`, `VISION_MODEL`, or `MIN_IMAGE_BYTES` requires re-uploading documents. Changing `MIN_RERANK_SCORE`, `RERANK_CANDIDATES`, `TOP_K`, or `AGENT_MAX_STEPS` does not.
 
@@ -242,3 +282,4 @@ Changing `CHUNK_SIZE`, `CHUNKING_STRATEGY`, `EMBEDDING_MODEL`, `DESCRIBE_IMAGES`
 | v0.5.0 | PDF loader with page numbers in sources |
 | v0.6.0 | Image descriptions with Claude vision |
 | v0.7.0 | Agentic RAG with cross-language search |
+| v0.8.0 | Retrieval and answer evals, threshold tuned to -3.5, stricter prompts against added facts |
